@@ -1,0 +1,542 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MboaConnect - Social Discovery</title>
+    <!-- We use Tailwind CSS for styling without needing a separate file -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        #main-content { display: none; } /* Hidden until age is verified */
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(0, 0, 0, 0.5);
+        }
+        .modal.show { display: flex; }
+        .chat-messages {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans min-h-screen">
+
+    <!-- 1. LEGAL AGE VERIFICATION OVERLAY -->
+    <div id="age-gate" class="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-90 p-4">
+        <div class="bg-white p-8 rounded-2xl max-w-md w-full text-center shadow-2xl">
+            <h1 class="text-3xl font-bold text-pink-600 mb-4">MboaConnect 🇨🇲</h1>
+            <p class="text-gray-600 mb-6 font-medium">Under Cameroon Law (2026), you must be at least 21 years old to enter this platform.</p>
+            <div class="flex flex-col gap-4">
+                <button onclick="verifyAge()" class="bg-pink-600 hover:bg-pink-700 text-white font-bold py-3 px-6 rounded-lg transition">
+                    I am 21 or older
+                </button>
+                <button onclick="window.location.href='https://google.com'" class="text-gray-400 hover:text-gray-600">
+                    I am younger / Exit
+                </button>
+            </div>
+            <p class="mt-4 text-xs text-gray-400">By entering, you agree to our 2026 Privacy Policy (Law No. 2024/017).</p>
+        </div>
+    </div>
+
+    <!-- LOGIN MODAL -->
+    <div id="login-modal" class="modal items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-2xl max-w-md w-full shadow-2xl">
+            <h2 class="text-2xl font-bold text-pink-600 mb-6 text-center">Login to MboaConnect</h2>
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <input type="email" id="login-email" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <input type="password" id="login-password" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500">
+                </div>
+                <button type="submit" class="w-full bg-pink-600 hover:bg-pink-700 text-white font-bold py-3 rounded-lg transition">Login</button>
+            </form>
+            <div class="mt-4 text-center">
+                <button onclick="showRegister()" class="text-pink-600 hover:underline">Don't have an account? Register</button>
+            </div>
+            <button onclick="closeModal('login-modal')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">✕</button>
+        </div>
+    </div>
+
+    <!-- REGISTER MODAL -->
+    <div id="register-modal" class="modal items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-2xl max-w-md w-full shadow-2xl">
+            <h2 class="text-2xl font-bold text-pink-600 mb-6 text-center">Join MboaConnect</h2>
+            <form id="register-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                    <input type="text" id="register-name" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <input type="email" id="register-email" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Age</label>
+                    <input type="number" id="register-age" min="21" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">City</label>
+                    <select id="register-city" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500">
+                        <option value="">Select City</option>
+                        <option value="Douala">Douala</option>
+                        <option value="Yaoundé">Yaoundé</option>
+                        <option value="Bamenda">Bamenda</option>
+                        <option value="Buea">Buea</option>
+                        <option value="Kribi">Kribi</option>
+                        <option value="Limbe">Limbe</option>
+                        <option value="Garoua">Garoua</option>
+                        <option value="Maroua">Maroua</option>
+                        <option value="Ngaoundéré">Ngaoundéré</option>
+                        <option value="Bertoua">Bertoua</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <input type="password" id="register-password" required minlength="6" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500">
+                </div>
+                <button type="submit" class="w-full bg-pink-600 hover:bg-pink-700 text-white font-bold py-3 rounded-lg transition">Create Account</button>
+            </form>
+            <div class="mt-4 text-center">
+                <button onclick="showLogin()" class="text-pink-600 hover:underline">Already have an account? Login</button>
+            </div>
+            <button onclick="closeModal('register-modal')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">✕</button>
+        </div>
+    </div>
+
+    <!-- PROFILE MODAL -->
+    <div id="profile-modal" class="modal items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-2xl max-w-md w-full shadow-2xl">
+            <h2 class="text-2xl font-bold text-pink-600 mb-6 text-center">My Profile</h2>
+            <div id="profile-content" class="space-y-4">
+                <!-- Profile content will be populated by JavaScript -->
+            </div>
+            <div class="mt-6 flex gap-2">
+                <button onclick="editProfile()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold py-2 rounded-lg transition">Edit Profile</button>
+                <button onclick="logout()" class="flex-1 bg-red-100 hover:bg-red-200 text-red-700 font-bold py-2 rounded-lg transition">Logout</button>
+            </div>
+            <button onclick="closeModal('profile-modal')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">✕</button>
+        </div>
+    </div>
+
+    <!-- EDIT PROFILE MODAL -->
+    <div id="edit-profile-modal" class="modal items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-2xl max-w-md w-full shadow-2xl">
+            <h2 class="text-2xl font-bold text-pink-600 mb-6 text-center">Edit Profile</h2>
+            <form id="edit-profile-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Bio</label>
+                    <textarea id="edit-bio" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500" placeholder="Tell others about yourself..."></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Interests</label>
+                    <input type="text" id="edit-interests" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500" placeholder="e.g., Coffee, Hiking, Music">
+                </div>
+                <button type="submit" class="w-full bg-pink-600 hover:bg-pink-700 text-white font-bold py-3 rounded-lg transition">Save Changes</button>
+            </form>
+            <button onclick="closeModal('edit-profile-modal')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600">✕</button>
+        </div>
+    </div>
+
+    <!-- CHAT MODAL -->
+    <div id="chat-modal" class="modal items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-2xl max-w-md w-full shadow-2xl h-96 flex flex-col">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-pink-600">Chat</h2>
+                <button onclick="closeModal('chat-modal')" class="text-gray-400 hover:text-gray-600">✕</button>
+            </div>
+            <div id="chat-messages" class="chat-messages flex-1 border rounded-lg p-3 mb-4 bg-gray-50">
+                <!-- Messages will be populated here -->
+            </div>
+            <div class="flex gap-2">
+                <input type="text" id="chat-input" placeholder="Type a message..." class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500">
+                <button onclick="sendMessage()" class="bg-pink-600 hover:bg-pink-700 text-white px-4 py-2 rounded-lg transition">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. MAIN WEBSITE CONTENT -->
+    <div id="main-content">
+        <!-- Navigation -->
+        <nav class="bg-white shadow-sm p-4 sticky top-0 z-10">
+            <div class="max-w-4xl mx-auto flex justify-between items-center">
+                <span class="text-2xl font-black text-pink-600">MboaConnect</span>
+                <div class="flex items-center gap-4">
+                    <button id="nav-login" onclick="showLogin()" class="text-pink-600 font-semibold hover:underline">Login</button>
+                    <button id="nav-profile" onclick="showProfile()" class="hidden bg-pink-600 hover:bg-pink-700 text-white px-4 py-2 rounded-lg transition">My Profile</button>
+                    <button id="nav-chat" onclick="showChat()" class="hidden bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition">💬 Chat</button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Hero Section -->
+        <header class="max-w-4xl mx-auto py-12 px-4 text-center">
+            <h2 class="text-4xl font-extrabold text-gray-900 mb-4">Find New Connections in Cameroon</h2>
+            <p class="text-lg text-gray-600">Safe, legal, and local discovery for 21+ adults.</p>
+        </header>
+
+        <!-- Profile Feed (Simulation) -->
+        <main class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 px-4 pb-20">
+            <!-- Profile Card 1 -->
+            <div class="bg-white rounded-2xl shadow-md overflow-hidden">
+                <img src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=400&q=80" alt="Profile" class="w-full h-64 object-cover">
+                <div class="p-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-xl font-bold">Awa, 24 <span class="text-green-500 text-sm">● Douala</span></h3>
+                        <span class="bg-pink-100 text-pink-600 text-xs font-bold px-2 py-1 rounded">Verified</span>
+                    </div>
+                    <p class="text-gray-500 mt-2 italic">"Looking for coffee and good conversations."</p>
+                    <button onclick="connectWithUser('Awa')" class="w-full mt-4 bg-pink-600 hover:bg-pink-700 text-white font-bold py-2 rounded-lg transition">Say Hi 👋</button>
+                </div>
+            </div>
+
+            <!-- Profile Card 2 -->
+            <div class="bg-white rounded-2xl shadow-md overflow-hidden">
+                <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80" alt="Profile" class="w-full h-64 object-cover">
+                <div class="p-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-xl font-bold">Jean, 28 <span class="text-blue-500 text-sm">● Yaoundé</span></h3>
+                    </div>
+                    <p class="text-gray-500 mt-2 italic">"Adventurous soul seeking similar vibes."</p>
+                    <button onclick="connectWithUser('Jean')" class="w-full mt-4 bg-pink-600 hover:bg-pink-700 text-white font-bold py-2 rounded-lg transition">Say Hi 👋</button>
+                </div>
+            </div>
+
+            <!-- Profile Card 3 -->
+            <div class="bg-white rounded-2xl shadow-md overflow-hidden">
+                <img src="https://images.unsplash.com/photo-1494790108755-2616b612b786?auto=format&fit=crop&w=400&q=80" alt="Profile" class="w-full h-64 object-cover">
+                <div class="p-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-xl font-bold">Marie, 26 <span class="text-purple-500 text-sm">● Bamenda</span></h3>
+                        <span class="bg-pink-100 text-pink-600 text-xs font-bold px-2 py-1 rounded">Verified</span>
+                    </div>
+                    <p class="text-gray-500 mt-2 italic">"Art lover and weekend hiker."</p>
+                    <button onclick="connectWithUser('Marie')" class="w-full mt-4 bg-pink-600 hover:bg-pink-700 text-white font-bold py-2 rounded-lg transition">Say Hi 👋</button>
+                </div>
+            </div>
+
+            <!-- Profile Card 4 -->
+            <div class="bg-white rounded-2xl shadow-md overflow-hidden">
+                <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=400&q=80" alt="Profile" class="w-full h-64 object-cover">
+                <div class="p-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-xl font-bold">Pierre, 30 <span class="text-orange-500 text-sm">● Buea</span></h3>
+                    </div>
+                    <p class="text-gray-500 mt-2 italic">"Tech entrepreneur and foodie."</p>
+                    <button onclick="connectWithUser('Pierre')" class="w-full mt-4 bg-pink-600 hover:bg-pink-700 text-white font-bold py-2 rounded-lg transition">Say Hi 👋</button>
+                </div>
+            </div>
+
+            <!-- Profile Card 5 -->
+            <div class="bg-white rounded-2xl shadow-md overflow-hidden">
+                <img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=400&q=80" alt="Profile" class="w-full h-64 object-cover">
+                <div class="p-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-xl font-bold">Sophie, 25 <span class="text-teal-500 text-sm">● Kribi</span></h3>
+                        <span class="bg-pink-100 text-pink-600 text-xs font-bold px-2 py-1 rounded">Verified</span>
+                    </div>
+                    <p class="text-gray-500 mt-2 italic">"Beach lover and yoga enthusiast."</p>
+                    <button onclick="connectWithUser('Sophie')" class="w-full mt-4 bg-pink-600 hover:bg-pink-700 text-white font-bold py-2 rounded-lg transition">Say Hi 👋</button>
+                </div>
+            </div>
+
+            <!-- Profile Card 6 -->
+            <div class="bg-white rounded-2xl shadow-md overflow-hidden">
+                <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=400&q=80" alt="Profile" class="w-full h-64 object-cover">
+                <div class="p-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-xl font-bold">David, 27 <span class="text-indigo-500 text-sm">● Limbe</span></h3>
+                    </div>
+                    <p class="text-gray-500 mt-2 italic">"Musician and mountain climber."</p>
+                    <button onclick="connectWithUser('David')" class="w-full mt-4 bg-pink-600 hover:bg-pink-700 text-white font-bold py-2 rounded-lg transition">Say Hi 👋</button>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer / Legal Info -->
+        <footer class="bg-gray-800 text-gray-400 py-10 px-4">
+            <div class="max-w-4xl mx-auto text-center text-sm">
+                <p class="mb-4">© 2026 MboaConnect Cameroon. All Rights Reserved.</p>
+                <div class="flex flex-wrap justify-center gap-4 text-xs">
+                    <a href="#" class="hover:underline">Privacy Policy (Law 2024/017)</a>
+                    <a href="#" class="hover:underline">Terms of Service</a>
+                    <a href="#" class="hover:underline">Reporting Abuse</a>
+                </div>
+                <p class="mt-6 opacity-50 text-[10px]">Compliance: ANTIC / Digital Tax Registry ID: CM-2026-X001</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- 3. JAVASCRIPT LOGIC -->
+    <script>
+        // Global variables
+        let currentUser = null;
+        let users = JSON.parse(localStorage.getItem('mboaconnect_users') || '[]');
+        let messages = JSON.parse(localStorage.getItem('mboaconnect_messages') || '[]');
+        let currentChatUser = null;
+
+        // Initialize app
+        function initApp() {
+            // Check if user has already verified their age in this session
+            if (sessionStorage.getItem('ageVerified') === 'true') {
+                document.getElementById('age-gate').style.display = 'none';
+                document.getElementById('main-content').style.display = 'block';
+            }
+
+            // Check if user is logged in
+            const loggedInUser = localStorage.getItem('mboaconnect_current_user');
+            if (loggedInUser) {
+                currentUser = JSON.parse(loggedInUser);
+                updateUIForLoggedInUser();
+            }
+        }
+
+        function verifyAge() {
+            // Logically "Unlock" the site
+            sessionStorage.setItem('ageVerified', 'true');
+
+            // Visual Animation to enter
+            document.getElementById('age-gate').classList.add('opacity-0');
+            setTimeout(() => {
+                document.getElementById('age-gate').style.display = 'none';
+                document.getElementById('main-content').style.display = 'block';
+            }, 300);
+        }
+
+        // Modal functions
+        function showModal(modalId) {
+            document.getElementById(modalId).classList.add('show');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('show');
+        }
+
+        function showLogin() {
+            closeModal('register-modal');
+            showModal('login-modal');
+        }
+
+        function showRegister() {
+            closeModal('login-modal');
+            showModal('register-modal');
+        }
+
+        function showProfile() {
+            if (!currentUser) {
+                showLogin();
+                return;
+            }
+            updateProfileDisplay();
+            showModal('profile-modal');
+        }
+
+        function showChat() {
+            if (!currentUser) {
+                showLogin();
+                return;
+            }
+            updateChatDisplay();
+            showModal('chat-modal');
+        }
+
+        // Authentication functions
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+
+            const user = users.find(u => u.email === email && u.password === password);
+            if (user) {
+                currentUser = user;
+                localStorage.setItem('mboaconnect_current_user', JSON.stringify(user));
+                updateUIForLoggedInUser();
+                closeModal('login-modal');
+                alert('Welcome back, ' + user.name + '!');
+            } else {
+                alert('Invalid email or password');
+            }
+        });
+
+        document.getElementById('register-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = document.getElementById('register-name').value;
+            const email = document.getElementById('register-email').value;
+            const age = parseInt(document.getElementById('register-age').value);
+            const city = document.getElementById('register-city').value;
+            const password = document.getElementById('register-password').value;
+
+            if (age < 21) {
+                alert('You must be at least 21 years old to register.');
+                return;
+            }
+
+            if (users.some(u => u.email === email)) {
+                alert('Email already registered');
+                return;
+            }
+
+            const newUser = {
+                id: Date.now(),
+                name,
+                email,
+                age,
+                city,
+                password,
+                bio: '',
+                interests: '',
+                verified: false,
+                createdAt: new Date().toISOString()
+            };
+
+            users.push(newUser);
+            localStorage.setItem('mboaconnect_users', JSON.stringify(users));
+
+            currentUser = newUser;
+            localStorage.setItem('mboaconnect_current_user', JSON.stringify(newUser));
+            updateUIForLoggedInUser();
+            closeModal('register-modal');
+            alert('Welcome to MboaConnect, ' + name + '!');
+        });
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('mboaconnect_current_user');
+            updateUIForLoggedOutUser();
+            closeModal('profile-modal');
+            alert('Logged out successfully');
+        }
+
+        function updateUIForLoggedInUser() {
+            document.getElementById('nav-login').classList.add('hidden');
+            document.getElementById('nav-profile').classList.remove('hidden');
+            document.getElementById('nav-chat').classList.remove('hidden');
+        }
+
+        function updateUIForLoggedOutUser() {
+            document.getElementById('nav-login').classList.remove('hidden');
+            document.getElementById('nav-profile').classList.add('hidden');
+            document.getElementById('nav-chat').classList.add('hidden');
+        }
+
+        // Profile functions
+        function updateProfileDisplay() {
+            const profileContent = document.getElementById('profile-content');
+            profileContent.innerHTML = `
+                <div class="text-center mb-4">
+                    <div class="w-20 h-20 bg-pink-100 rounded-full mx-auto flex items-center justify-center text-2xl font-bold text-pink-600">
+                        ${currentUser.name.charAt(0).toUpperCase()}
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <p><strong>Name:</strong> ${currentUser.name}</p>
+                    <p><strong>Email:</strong> ${currentUser.email}</p>
+                    <p><strong>Age:</strong> ${currentUser.age}</p>
+                    <p><strong>City:</strong> ${currentUser.city}</p>
+                    <p><strong>Bio:</strong> ${currentUser.bio || 'No bio yet'}</p>
+                    <p><strong>Interests:</strong> ${currentUser.interests || 'No interests listed'}</p>
+                    <p><strong>Status:</strong> <span class="text-green-600">● Active</span></p>
+                </div>
+            `;
+        }
+
+        function editProfile() {
+            closeModal('profile-modal');
+            document.getElementById('edit-bio').value = currentUser.bio || '';
+            document.getElementById('edit-interests').value = currentUser.interests || '';
+            showModal('edit-profile-modal');
+        }
+
+        document.getElementById('edit-profile-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            currentUser.bio = document.getElementById('edit-bio').value;
+            currentUser.interests = document.getElementById('edit-interests').value;
+
+            // Update in users array
+            const userIndex = users.findIndex(u => u.id === currentUser.id);
+            if (userIndex !== -1) {
+                users[userIndex] = currentUser;
+                localStorage.setItem('mboaconnect_users', JSON.stringify(users));
+                localStorage.setItem('mboaconnect_current_user', JSON.stringify(currentUser));
+            }
+
+            closeModal('edit-profile-modal');
+            alert('Profile updated successfully!');
+        });
+
+        // Chat functions
+        function connectWithUser(userName) {
+            if (!currentUser) {
+                showLogin();
+                return;
+            }
+            currentChatUser = userName;
+            updateChatDisplay();
+            showModal('chat-modal');
+        }
+
+        function updateChatDisplay() {
+            const chatMessages = document.getElementById('chat-messages');
+            const userMessages = messages.filter(m =>
+                (m.from === currentUser.name && m.to === currentChatUser) ||
+                (m.from === currentChatUser && m.to === currentUser.name)
+            );
+
+            chatMessages.innerHTML = userMessages.length === 0 ?
+                '<p class="text-gray-500 text-center">Start a conversation with ' + currentChatUser + '!</p>' :
+                userMessages.map(msg => `
+                    <div class="mb-2 ${msg.from === currentUser.name ? 'text-right' : 'text-left'}">
+                        <div class="inline-block max-w-xs px-3 py-2 rounded-lg ${
+                            msg.from === currentUser.name ?
+                            'bg-pink-600 text-white' :
+                            'bg-gray-200 text-gray-800'
+                        }">
+                            <strong>${msg.from}:</strong> ${msg.text}
+                        </div>
+                        <div class="text-xs text-gray-500 mt-1">${new Date(msg.timestamp).toLocaleTimeString()}</div>
+                    </div>
+                `).join('');
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const message = {
+                id: Date.now(),
+                from: currentUser.name,
+                to: currentChatUser,
+                text,
+                timestamp: new Date().toISOString()
+            };
+
+            messages.push(message);
+            localStorage.setItem('mboaconnect_messages', JSON.stringify(messages));
+
+            input.value = '';
+            updateChatDisplay();
+        }
+
+        // Initialize app when page loads
+        window.addEventListener('load', initApp);
+
+        // Close modals when clicking outside
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('modal')) {
+                e.target.classList.remove('show');
+            }
+        });
+    </script>
+</body>
+</html>
